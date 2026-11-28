@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">iPigeon Data</string>
+    <string name="nav_loft">Loft</string>
+    <string name="nav_flights">Flights</string>
+    <string name="nav_pedigree">Pedigree</string>
+    <string name="nav_tools">Tools</string>
+    <string name="offline_ready_badge">Offline Ready</string>
+    <string name="add_pigeon">Add Pigeon</string>
+    <string name="new_release">New Toss / Race</string>
+    <string name="clock_arrival">Clock Arrival</string>
+    <string name="no_pigeons_title">Your Loft Is Ready</string>
+    <string name="no_pigeons_subtitle">Register your first pigeon ring number to track flights, velocities, pedigrees, and loft care offline or online.</string>
+    <string name="no_flights_title">No Flights Logged Yet</string>
+    <string name="no_flights_subtitle">Release birds on a training toss or race to start live clocking and calculate velocity in m/min.</string>
+</resources>

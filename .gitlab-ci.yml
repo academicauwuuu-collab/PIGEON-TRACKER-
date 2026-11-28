@@ -1,0 +1,65 @@
+image: eclipse-temurin:17-jdk
+
+variables:
+  ANDROID_SDK_TOOLS: "11076708"
+  GRADLE_USER_HOME: "${CI_PROJECT_DIR}/.gradle"
+
+stages:
+  - build
+
+build_apk:
+  stage: build
+  cache:
+    key: gradle-cache
+    paths:
+      - .gradle/
+  before_script:
+    - apt-get --quiet update --yes
+    - apt-get --quiet install --yes wget unzip
+    - export ANDROID_HOME="${CI_PROJECT_DIR}/android-home"
+    - rm -rf "$ANDROID_HOME" /tmp/cmdline-extract
+    - mkdir -p "$ANDROID_HOME/cmdline-tools" /tmp/cmdline-extract
+    - wget --quiet --output-document=/tmp/cmdline-tools.zip "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_SDK_TOOLS}_latest.zip"
+    - unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
+    - mv /tmp/cmdline-extract/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+    - rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
+    - export PATH="$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools"
+    - set +o pipefail
+    - yes | sdkmanager --licenses >/dev/null 2>&1 || true
+    - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+    - sdkmanager "platforms;android-36.1" || true
+    - |
+      if [ -f debug.keystore.base64 ]; then
+        base64 -d debug.keystore.base64 > debug.keystore
+      elif [ ! -f debug.keystore ]; then
+        keytool -genkeypair -v -keystore debug.keystore \
+          -storepass android -alias androiddebugkey -keypass android \
+          -keyalg RSA -keysize 2048 -validity 10000 \
+          -dname "CN=Android Debug,O=Android,C=US"
+      fi
+    - chmod +x ./gradlew
+    - ./gradlew --version
+  script:
+    - echo "Starting iPigeon Data debug APK build..."
+    - ./gradlew :app:assembleDebug --no-daemon --stacktrace
+    - |
+      APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+      if [ ! -f "$APK_PATH" ]; then
+        echo "BUILD FAILED: Expected APK not found at $APK_PATH"
+        exit 1
+      fi
+      echo "BUILD SUCCEEDED: $APK_PATH"
+      ls -lh "$APK_PATH"
+  after_script:
+    - |
+      if [ "$CI_JOB_STATUS" = "success" ]; then
+        echo "=== RESULT: BUILD SUCCEEDED — Download iPigeon-Data-APK from Job Artifacts ==="
+      else
+        echo "=== RESULT: BUILD FAILED — Check the build log above for errors ==="
+      fi
+  artifacts:
+    name: "iPigeon-Data-APK"
+    when: on_success
+    paths:
+      - app/build/outputs/apk/debug/app-debug.apk
+    expire_in: 30 days

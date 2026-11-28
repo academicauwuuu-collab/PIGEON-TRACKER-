@@ -1,0 +1,6 @@
+{
+  "name": "iPigeon Data",
+  "description": "Offline-first racing pigeon tracker for loft rosters, flight timing, velocity telemetry, pedigrees, breeding pairs, and health logs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

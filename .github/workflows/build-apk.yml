@@ -1,0 +1,86 @@
+name: Build iPigeon Data APK
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare debug keystore
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Build installable Android APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare direct APK file
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "Error: APK was not generated at $APK_PATH"
+            exit 1
+          fi
+          cp "$APK_PATH" iPigeonData-debug.apk
+          ls -lh iPigeonData-debug.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iPigeon-Data-APK
+          path: iPigeonData-debug.apk
+          if-no-files-found: error
+
+      - name: Publish direct APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" iPigeonData-debug.apk --clobber
+          else
+            gh release create "$TAG" iPigeonData-debug.apk \
+              --title "iPigeon Data APK" \
+              --notes "Direct installable Android APK (Android 7.0+)."
+          fi
+          {
+            echo "## iPigeon Data APK Ready"
+            echo "- **Direct APK Download:** https://github.com/${{ github.repository }}/releases/download/${TAG}/iPigeonData-debug.apk"
+            echo "- **File:** \`iPigeonData-debug.apk\` ($(du -h iPigeonData-debug.apk | cut -f1))"
+            echo "- **Compatibility:** Android 7.0+ (API 24+)"
+          } >> "$GITHUB_STEP_SUMMARY"
