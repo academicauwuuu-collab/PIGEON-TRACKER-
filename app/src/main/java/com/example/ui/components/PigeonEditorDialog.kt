@@ -78,7 +78,9 @@ fun PigeonEditorDialog(
         damRing: String,
         photoPath: String?,
         notes: String,
-        createdAt: Long
+        createdAt: Long,
+        hatchDateMillis: Long?,
+        achievements: String
     ) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -97,6 +99,14 @@ fun PigeonEditorDialog(
     var damRing by remember { mutableStateOf(initialPigeon?.damRing ?: "") }
     var photoPath by remember { mutableStateOf(initialPigeon?.photoPath) }
     var notes by remember { mutableStateOf(initialPigeon?.notes ?: "") }
+    var achievements by remember { mutableStateOf(initialPigeon?.achievements ?: "") }
+    var hatchDateText by remember {
+        mutableStateOf(
+            initialPigeon?.hatchDateMillis?.let {
+                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(it))
+            } ?: ""
+        )
+    }
     var ringError by remember { mutableStateOf(false) }
 
     var sireExpanded by remember { mutableStateOf(false) }
@@ -385,6 +395,25 @@ fun PigeonEditorDialog(
                     }
 
                     OutlinedTextField(
+                        value = hatchDateText,
+                        onValueChange = { hatchDateText = it },
+                        label = { Text("Hatch Date (YYYY-MM-DD, optional)") },
+                        placeholder = { Text("e.g. 2026-03-14") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = achievements,
+                        onValueChange = { achievements = it },
+                        label = { Text("Race Achievements / Wins") },
+                        placeholder = { Text("e.g. 1st Club Tuguegarao 250km") },
+                        minLines = 1,
+                        maxLines = 3,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it },
                         label = { Text("Notes / Traits") },
@@ -418,6 +447,10 @@ fun PigeonEditorDialog(
                                     ringError = true
                                     return@Button
                                 }
+                                val parsedHatch = runCatching {
+                                    if (hatchDateText.isBlank()) null
+                                    else java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(hatchDateText.trim())?.time
+                                }.getOrNull()
                                 onSave(
                                     initialPigeon?.id ?: 0L,
                                     ringNumber,
@@ -433,7 +466,9 @@ fun PigeonEditorDialog(
                                     damRing,
                                     photoPath,
                                     notes,
-                                    initialPigeon?.createdAt ?: System.currentTimeMillis()
+                                    initialPigeon?.createdAt ?: System.currentTimeMillis(),
+                                    parsedHatch,
+                                    achievements
                                 )
                                 onDismiss()
                             },

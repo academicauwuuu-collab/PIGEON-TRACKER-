@@ -1,6 +1,5 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -11,69 +10,69 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = RoyalBluePrimary,
+    primary = ForestGreenPrimary,
     onPrimary = Color.White,
-    primaryContainer = SkyBlueContainer,
-    onPrimaryContainer = OnSkyBlueContainer,
-    secondary = AzureBlueAccent,
+    primaryContainer = SoftMintContainer,
+    onPrimaryContainer = OnSoftMintContainer,
+    secondary = SkyBlueAccent,
     onSecondary = Color.White,
-    secondaryContainer = AzureBlueContainer,
-    onSecondaryContainer = OnAzureBlueContainer,
-    tertiary = CyanTealStatus,
+    secondaryContainer = SkyBlueContainer,
+    onSecondaryContainer = OnSkyBlueContainer,
+    tertiary = SkyLeafSecondary,
     onTertiary = Color.White,
-    tertiaryContainer = CyanTealContainer,
-    onTertiaryContainer = OnCyanTealContainer,
-    background = SkyMistBg,
-    onBackground = DeepNavyInk,
-    surface = PureIceSurface,
-    onSurface = DeepNavyInk,
-    surfaceVariant = SoftBlueTintSurface,
-    onSurfaceVariant = SlateBlueInk,
-    outline = IceBorderOutline,
-    outlineVariant = IceBorderVariant,
-    error = CrimsonLost,
+    tertiaryContainer = SoftMintContainer,
+    onTertiaryContainer = OnSoftMintContainer,
+    background = NatureGradTop,
+    onBackground = DeepForestInk,
+    surface = WhiteGlassCard,
+    onSurface = DeepForestInk,
+    surfaceVariant = SoftSageSurface,
+    onSurfaceVariant = MutedForestInk,
+    outline = GlassBorderColor,
+    outlineVariant = GlassBorderSubtle,
+    error = CrimsonError,
     onError = Color.White,
-    errorContainer = CrimsonLostContainer,
+    errorContainer = CrimsonErrorContainer,
     onErrorContainer = Color(0xFF410002)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = SkyBlueDarkPrimary,
-    onPrimary = Color(0xFF042647),
-    primaryContainer = SkyBlueDarkContainer,
-    onPrimaryContainer = SkyBlueContainer,
-    secondary = AzureBlueLight,
-    onSecondary = Color(0xFF00324A),
-    secondaryContainer = Color(0xFF0A476B),
-    onSecondaryContainer = AzureBlueContainer,
-    tertiary = Color(0xFF6CD6E0),
-    onTertiary = Color(0xFF00363D),
-    tertiaryContainer = Color(0xFF004F58),
-    onTertiaryContainer = CyanTealContainer,
-    background = NightBlueBg,
-    onBackground = IceWhiteInk,
-    surface = NightBlueSurface,
-    onSurface = IceWhiteInk,
-    surfaceVariant = NightBlueElevated,
-    onSurfaceVariant = MutedBlueInk,
-    outline = NightBlueOutline,
-    outlineVariant = Color(0xFF1F3656),
+    primary = MintDarkPrimary,
+    onPrimary = Color(0xFF06331C),
+    primaryContainer = MintDarkContainer,
+    onPrimaryContainer = SoftMintContainer,
+    secondary = Color(0xFF7EC8F2),
+    onSecondary = Color(0xFF06304A),
+    secondaryContainer = Color(0xFF144869),
+    onSecondaryContainer = SkyBlueContainer,
+    tertiary = Color(0xFF6DD6C2),
+    onTertiary = Color(0xFF06362E),
+    tertiaryContainer = Color(0xFF145046),
+    onTertiaryContainer = SoftMintContainer,
+    background = NightForestBg,
+    onBackground = CreamLeafInk,
+    surface = NightForestSurface,
+    onSurface = CreamLeafInk,
+    surfaceVariant = NightForestElevated,
+    onSurfaceVariant = MutedLeafInk,
+    outline = NightForestOutline,
+    outlineVariant = Color(0xFF234031),
     error = Color(0xFFFF897D),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
-    onErrorContainer = CrimsonLostContainer
+    onErrorContainer = CrimsonErrorContainer
 )
 
 val IPigeonShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
 fun IPigeonDataTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme

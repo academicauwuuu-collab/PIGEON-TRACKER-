@@ -114,6 +114,8 @@ fun PigeonStatusPill(
         PigeonStatus.RACING -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
         PigeonStatus.BREEDING -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
         PigeonStatus.YOUNG_BIRD -> AmberAlert.copy(alpha = 0.18f) to AmberAlert
+        PigeonStatus.SOLD -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        PigeonStatus.DECEASED -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
         PigeonStatus.LOST -> MaterialTheme.colorScheme.errorContainer to CrimsonLost
         PigeonStatus.RETIRED -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }

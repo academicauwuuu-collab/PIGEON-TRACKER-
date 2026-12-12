@@ -2,17 +2,35 @@ package com.example.data.repository
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.room.withTransaction
 import com.example.data.local.IPigeonDatabase
 import com.example.data.local.entity.BreedingPairEntity
 import com.example.data.local.entity.BreedingStatus
+import com.example.data.local.entity.BugReportEntity
+import com.example.data.local.entity.CalendarEventEntity
+import com.example.data.local.entity.CalendarEventType
+import com.example.data.local.entity.FancierAccountEntity
 import com.example.data.local.entity.FlightRecordEntity
 import com.example.data.local.entity.FlightType
+import com.example.data.local.entity.FriendEntity
+import com.example.data.local.entity.FriendStatus
+import com.example.data.local.entity.FriendlyRaceEntity
 import com.example.data.local.entity.HealthCategory
 import com.example.data.local.entity.HealthLogEntity
+import com.example.data.local.entity.LoftDuelEntity
+import com.example.data.local.entity.MarketplaceListingEntity
+import com.example.data.local.entity.MarketplaceMessageEntity
+import com.example.data.local.entity.MatchStatus
 import com.example.data.local.entity.PigeonEntity
+import com.example.data.local.entity.PigeonNoteEntity
+import com.example.data.local.entity.PigeonNoteType
 import com.example.data.local.entity.PigeonSex
 import com.example.data.local.entity.PigeonStatus
+import com.example.data.local.entity.PromoCodeEntity
+import com.example.data.local.entity.RacingTeamEntity
+import com.example.data.local.entity.SaleType
+import com.example.data.local.entity.TrophyAwardEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -39,11 +57,32 @@ class LoftRepository(
     private val flightDao = database.flightDao()
     private val breedingDao = database.breedingDao()
     private val healthDao = database.healthDao()
+    private val calendarDao = database.calendarDao()
+    private val noteDao = database.pigeonNoteDao()
+    private val teamDao = database.racingTeamDao()
+    private val friendDao = database.friendDao()
+    private val raceDao = database.friendlyRaceDao()
+    private val duelDao = database.loftDuelDao()
+    private val marketDao = database.marketplaceDao()
+    private val awardDao = database.trophyAwardDao()
+    private val accountAdminDao = database.accountAndAdminDao()
 
     val allPigeons: Flow<List<PigeonEntity>> = pigeonDao.observeAllPigeons()
     val allFlights: Flow<List<FlightRecordEntity>> = flightDao.observeAllFlights()
     val allBreedingPairs: Flow<List<BreedingPairEntity>> = breedingDao.observeAllPairs()
     val allHealthLogs: Flow<List<HealthLogEntity>> = healthDao.observeAllHealthLogs()
+    val allCalendarEvents: Flow<List<CalendarEventEntity>> = calendarDao.observeAll()
+    val allNotes: Flow<List<PigeonNoteEntity>> = noteDao.observeAll()
+    val allTeams: Flow<List<RacingTeamEntity>> = teamDao.observeAll()
+    val allFriends: Flow<List<FriendEntity>> = friendDao.observeAll()
+    val allFriendlyRaces: Flow<List<FriendlyRaceEntity>> = raceDao.observeAll()
+    val allLoftDuels: Flow<List<LoftDuelEntity>> = duelDao.observeAll()
+    val allMarketListings: Flow<List<MarketplaceListingEntity>> = marketDao.observeAllListings()
+    val allMarketMessages: Flow<List<MarketplaceMessageEntity>> = marketDao.observeAllMessages()
+    val allAwards: Flow<List<TrophyAwardEntity>> = awardDao.observeAll()
+    val allAccounts: Flow<List<FancierAccountEntity>> = accountAdminDao.observeAccounts()
+    val allPromoCodes: Flow<List<PromoCodeEntity>> = accountAdminDao.observePromoCodes()
+    val allBugReports: Flow<List<BugReportEntity>> = accountAdminDao.observeBugReports()
 
     fun observePigeon(id: Long): Flow<PigeonEntity?> = pigeonDao.observePigeonById(id)
     fun observeFlightsForPigeon(pigeonId: Long): Flow<List<FlightRecordEntity>> =
@@ -61,9 +100,7 @@ class LoftRepository(
     }
 
     suspend fun deletePigeon(pigeon: PigeonEntity) {
-        pigeon.photoPath?.let { path ->
-            runCatching { File(path).delete() }
-        }
+        pigeon.photoPath?.let { path -> runCatching { File(path).delete() } }
         pigeonDao.deletePigeon(pigeon)
     }
 
@@ -104,54 +141,149 @@ class LoftRepository(
         flightDao.clockArrival(flightId, arrivalMillis)
     }
 
-    suspend fun updateFlight(flight: FlightRecordEntity) {
-        flightDao.updateFlight(flight)
-    }
-
-    suspend fun deleteFlightById(flightId: Long) {
-        flightDao.deleteFlightById(flightId)
-    }
+    suspend fun deleteFlightById(flightId: Long) = flightDao.deleteFlightById(flightId)
 
     suspend fun saveBreedingPair(pair: BreedingPairEntity): Long {
-        return if (pair.id == 0L) {
-            breedingDao.insertPair(pair)
-        } else {
+        return if (pair.id == 0L) breedingDao.insertPair(pair) else {
             breedingDao.updatePair(pair)
             pair.id
         }
     }
 
-    suspend fun deleteBreedingPairById(pairId: Long) {
-        breedingDao.deletePairById(pairId)
-    }
+    suspend fun deleteBreedingPairById(pairId: Long) = breedingDao.deletePairById(pairId)
 
     suspend fun saveHealthLog(log: HealthLogEntity): Long {
-        return if (log.id == 0L) {
-            healthDao.insertHealthLog(log)
-        } else {
+        return if (log.id == 0L) healthDao.insertHealthLog(log) else {
             healthDao.updateHealthLog(log)
             log.id
         }
     }
 
-    suspend fun deleteHealthLogById(logId: Long) {
-        healthDao.deleteHealthLogById(logId)
+    suspend fun deleteHealthLogById(logId: Long) = healthDao.deleteHealthLogById(logId)
+
+    // Calendar Events
+    suspend fun saveCalendarEvent(event: CalendarEventEntity): Long {
+        return if (event.id == 0L) calendarDao.insert(event) else {
+            calendarDao.update(event)
+            event.id
+        }
     }
 
-    /**
-     * Copies a picked Photo Picker image into app-private storage so it always loads offline.
-     */
-    suspend fun persistPickedPhoto(uri: Uri): String? = withContext(Dispatchers.IO) {
-        runCatching {
-            val dir = File(context.filesDir, "pigeon_photos").apply { mkdirs() }
-            val dest = File(dir, "bird_${UUID.randomUUID()}.jpg")
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                dest.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            } ?: return@withContext null
-            dest.absolutePath
-        }.getOrNull()
+    suspend fun deleteCalendarEventById(id: Long) = calendarDao.deleteById(id)
+
+    // Notes
+    suspend fun saveNote(note: PigeonNoteEntity): Long {
+        return if (note.id == 0L) noteDao.insert(note) else {
+            noteDao.update(note)
+            note.id
+        }
+    }
+
+    suspend fun deleteNoteById(id: Long) = noteDao.deleteById(id)
+
+    // Racing Teams
+    suspend fun saveTeam(team: RacingTeamEntity): Long {
+        return if (team.id == 0L) teamDao.insert(team) else {
+            teamDao.update(team)
+            team.id
+        }
+    }
+
+    suspend fun deleteTeamById(id: Long) = teamDao.deleteById(id)
+
+    // Friends
+    suspend fun saveFriend(friend: FriendEntity): Long {
+        return if (friend.id == 0L) friendDao.insert(friend) else {
+            friendDao.update(friend)
+            friend.id
+        }
+    }
+
+    suspend fun deleteFriendById(id: Long) = friendDao.deleteById(id)
+
+    // Friendly Races
+    suspend fun saveFriendlyRace(race: FriendlyRaceEntity): Long {
+        return if (race.id == 0L) raceDao.insert(race) else {
+            raceDao.update(race)
+            race.id
+        }
+    }
+
+    suspend fun findFriendlyRaceByCode(code: String): FriendlyRaceEntity? = raceDao.findByCode(code.trim())
+
+    suspend fun deleteFriendlyRaceById(id: Long) = raceDao.deleteById(id)
+
+    // Loft Duels
+    suspend fun saveLoftDuel(duel: LoftDuelEntity): Long {
+        return if (duel.id == 0L) duelDao.insert(duel) else {
+            duelDao.update(duel)
+            duel.id
+        }
+    }
+
+    suspend fun deleteLoftDuelById(id: Long) = duelDao.deleteById(id)
+
+    // Marketplace
+    suspend fun saveMarketplaceListing(listing: MarketplaceListingEntity): Long {
+        return if (listing.id == 0L) marketDao.insertListing(listing) else {
+            marketDao.updateListing(listing)
+            listing.id
+        }
+    }
+
+    suspend fun deleteMarketplaceListingById(id: Long) = marketDao.deleteListingById(id)
+
+    suspend fun saveMarketplaceMessage(message: MarketplaceMessageEntity): Long =
+        marketDao.insertMessage(message)
+
+    // Trophy Awards
+    suspend fun saveAward(award: TrophyAwardEntity): Long = awardDao.insert(award)
+    suspend fun deleteAwardById(id: Long) = awardDao.deleteById(id)
+
+    // Fancier Accounts & Owner Admin
+    suspend fun saveAndActivateAccount(account: FancierAccountEntity): Long {
+        accountAdminDao.clearActiveAccount()
+        val id = accountAdminDao.insertAccount(account.copy(isActive = true))
+        accountAdminDao.setActiveAccount(id)
+        return id
+    }
+
+    suspend fun switchActiveAccount(id: Long) {
+        accountAdminDao.clearActiveAccount()
+        accountAdminDao.setActiveAccount(id)
+    }
+
+    suspend fun generatePromoCode(code: String): Long =
+        accountAdminDao.insertPromoCode(PromoCodeEntity(code = code.trim().uppercase()))
+
+    suspend fun revokePromoCode(promo: PromoCodeEntity) =
+        accountAdminDao.updatePromoCode(promo.copy(isRevoked = !promo.isRevoked))
+
+    suspend fun redeemPromoCode(code: String, redeemedBy: String): Boolean {
+        val found = accountAdminDao.findValidPromoCode(code.trim()) ?: return false
+        accountAdminDao.updatePromoCode(found.copy(redeemedBy = redeemedBy))
+        return true
+    }
+
+    suspend fun submitBugReport(report: BugReportEntity): Long =
+        accountAdminDao.insertBugReport(report)
+
+    suspend fun persistPickedPhoto(uri: Uri, folder: String = "pigeon_photos"): String? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val dir = File(context.filesDir, folder).apply { mkdirs() }
+                val dest = File(dir, "img_${UUID.randomUUID()}.jpg")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                } ?: return@withContext null
+                dest.absolutePath
+            }.getOrNull()
+        }
+
+    fun createCameraTempUri(): Uri {
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File(dir, "cam_${System.currentTimeMillis()}.jpg")
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
 
     suspend fun exportBackupJson(): String = withContext(Dispatchers.IO) {
@@ -159,10 +291,17 @@ class LoftRepository(
         val flights = flightDao.getAllFlightsOnce()
         val pairs = breedingDao.getAllPairsOnce()
         val healthLogs = healthDao.getAllHealthLogsOnce()
+        val events = calendarDao.getAllOnce()
+        val notes = noteDao.getAllOnce()
+        val teams = teamDao.getAllOnce()
+        val friends = friendDao.getAllOnce()
+        val races = raceDao.getAllOnce()
+        val duels = duelDao.getAllOnce()
+        val listings = marketDao.getAllListingsOnce()
 
         val root = JSONObject().apply {
             put("app", "iPigeon Data")
-            put("schemaVersion", 1)
+            put("schemaVersion", 2)
             put("exportedAtMillis", System.currentTimeMillis())
 
             put("pigeons", JSONArray().apply {
@@ -181,6 +320,8 @@ class LoftRepository(
                         put("sireRing", p.sireRing)
                         put("damRing", p.damRing)
                         put("notes", p.notes)
+                        put("achievements", p.achievements)
+                        put("hatchDateMillis", p.hatchDateMillis ?: JSONObject.NULL)
                         put("createdAt", p.createdAt)
                     })
                 }
@@ -209,13 +350,9 @@ class LoftRepository(
                 pairs.forEach { b ->
                     put(JSONObject().apply {
                         put("pairCode", b.pairCode)
-                        put("sireId", b.sireId ?: JSONObject.NULL)
                         put("sireRing", b.sireRing)
-                        put("damId", b.damId ?: JSONObject.NULL)
                         put("damRing", b.damRing)
                         put("pairedDateMillis", b.pairedDateMillis)
-                        put("firstEggDateMillis", b.firstEggDateMillis ?: JSONObject.NULL)
-                        put("hatchDateMillis", b.hatchDateMillis ?: JSONObject.NULL)
                         put("offspringRings", b.offspringRings)
                         put("status", b.status.name)
                         put("notes", b.notes)
@@ -226,7 +363,6 @@ class LoftRepository(
             put("healthLogs", JSONArray().apply {
                 healthLogs.forEach { h ->
                     put(JSONObject().apply {
-                        put("pigeonId", h.pigeonId ?: JSONObject.NULL)
                         put("pigeonRing", h.pigeonRing)
                         put("category", h.category.name)
                         put("title", h.title)
@@ -234,6 +370,97 @@ class LoftRepository(
                         put("nextDueMillis", h.nextDueMillis ?: JSONObject.NULL)
                         put("dosage", h.dosage)
                         put("notes", h.notes)
+                    })
+                }
+            })
+
+            put("calendarEvents", JSONArray().apply {
+                events.forEach { e ->
+                    put(JSONObject().apply {
+                        put("title", e.title)
+                        put("dateMillis", e.dateMillis)
+                        put("timeLabel", e.timeLabel)
+                        put("type", e.type.name)
+                        put("notes", e.notes)
+                        put("reminderEnabled", e.reminderEnabled)
+                    })
+                }
+            })
+
+            put("notes", JSONArray().apply {
+                notes.forEach { n ->
+                    put(JSONObject().apply {
+                        put("title", n.title)
+                        put("content", n.content)
+                        put("tags", n.tags)
+                        put("pigeonRing", n.pigeonRing)
+                        put("noteType", n.noteType.name)
+                        put("dateMillis", n.dateMillis)
+                    })
+                }
+            })
+
+            put("teams", JSONArray().apply {
+                teams.forEach { t ->
+                    put(JSONObject().apply {
+                        put("name", t.name)
+                        put("routeOrCategory", t.routeOrCategory)
+                        put("pigeonIdsCsv", t.pigeonIdsCsv)
+                        put("notes", t.notes)
+                    })
+                }
+            })
+
+            put("friends", JSONArray().apply {
+                friends.forEach { fr ->
+                    put(JSONObject().apply {
+                        put("name", fr.name)
+                        put("username", fr.username)
+                        put("loftName", fr.loftName)
+                        put("city", fr.city)
+                        put("status", fr.status.name)
+                    })
+                }
+            })
+
+            put("friendlyRaces", JSONArray().apply {
+                races.forEach { r ->
+                    put(JSONObject().apply {
+                        put("title", r.title)
+                        put("joinCode", r.joinCode)
+                        put("dateMillis", r.dateMillis)
+                        put("pigeonsPerFancier", r.pigeonsPerFancier)
+                        put("releasePoint", r.releasePoint)
+                        put("distanceKm", r.distanceKm)
+                        put("rules", r.rules)
+                        put("status", r.status.name)
+                    })
+                }
+            })
+
+            put("loftDuels", JSONArray().apply {
+                duels.forEach { d ->
+                    put(JSONObject().apply {
+                        put("title", d.title)
+                        put("opponentName", d.opponentName)
+                        put("opponentLoft", d.opponentLoft)
+                        put("myPigeonRing", d.myPigeonRing)
+                        put("duelDateMillis", d.duelDateMillis)
+                        put("status", d.status.name)
+                        put("winner", d.winner)
+                    })
+                }
+            })
+
+            put("marketplaceListings", JSONArray().apply {
+                listings.forEach { m ->
+                    put(JSONObject().apply {
+                        put("ringNumber", m.ringNumber)
+                        put("birdName", m.birdName)
+                        put("saleType", m.saleType.name)
+                        put("pricePhp", m.pricePhp)
+                        put("city", m.city)
+                        put("isSold", m.isSold)
                     })
                 }
             })
@@ -249,16 +476,14 @@ class LoftRepository(
         sb.appendLine("RingNumber,BirdName,EventName,Type,ReleasePoint,DistanceKm,ReleaseTime,ArrivalTime,Velocity_m_min,Speed_km_h,Rank,Weather,Notes")
         flights.forEach { f ->
             val bird = pigeonsById[f.pigeonId]
-            val ring = csvEscape(bird?.ringNumber ?: "")
-            val name = csvEscape(bird?.name ?: "")
             val rel = sdf.format(Date(f.releaseTimeMillis))
             val arr = f.arrivalTimeMillis?.let { sdf.format(Date(it)) } ?: "IN_FLIGHT"
             val vel = f.velocityMetersPerMin?.let { String.format(Locale.US, "%.2f", it) } ?: ""
             val spd = f.speedKmPerHour?.let { String.format(Locale.US, "%.2f", it) } ?: ""
             sb.appendLine(
                 listOf(
-                    ring,
-                    name,
+                    csvEscape(bird?.ringNumber ?: ""),
+                    csvEscape(bird?.name ?: ""),
                     csvEscape(f.eventName),
                     f.flightType.name,
                     csvEscape(f.releasePointName),
@@ -282,6 +507,10 @@ class LoftRepository(
         val flightsArr = root.optJSONArray("flights") ?: JSONArray()
         val pairsArr = root.optJSONArray("breedingPairs") ?: JSONArray()
         val healthArr = root.optJSONArray("healthLogs") ?: JSONArray()
+        val eventsArr = root.optJSONArray("calendarEvents") ?: JSONArray()
+        val notesArr = root.optJSONArray("notes") ?: JSONArray()
+        val teamsArr = root.optJSONArray("teams") ?: JSONArray()
+        val friendsArr = root.optJSONArray("friends") ?: JSONArray()
 
         var pigeonsCount = 0
         var flightsCount = 0
@@ -311,11 +540,11 @@ class LoftRepository(
                     damRing = o.optString("damRing", ""),
                     photoPath = existing?.photoPath,
                     notes = o.optString("notes", ""),
+                    achievements = o.optString("achievements", ""),
+                    hatchDateMillis = if (o.isNull("hatchDateMillis")) null else o.optLong("hatchDateMillis"),
                     createdAt = o.optLong("createdAt", System.currentTimeMillis())
                 )
-                val newId = if (existing == null) {
-                    pigeonDao.insertPigeon(entity)
-                } else {
+                val newId = if (existing == null) pigeonDao.insertPigeon(entity) else {
                     pigeonDao.updatePigeon(entity)
                     existing.id
                 }
@@ -325,8 +554,7 @@ class LoftRepository(
 
             for (i in 0 until flightsArr.length()) {
                 val o = flightsArr.getJSONObject(i)
-                val oldPid = o.optLong("pigeonId", 0L)
-                val mappedPid = oldIdToNewId[oldPid] ?: continue
+                val mappedPid = oldIdToNewId[o.optLong("pigeonId", 0L)] ?: continue
                 flightDao.insertFlight(
                     FlightRecordEntity(
                         pigeonId = mappedPid,
@@ -348,18 +576,12 @@ class LoftRepository(
 
             for (i in 0 until pairsArr.length()) {
                 val o = pairsArr.getJSONObject(i)
-                val sireOld = if (o.isNull("sireId")) null else o.optLong("sireId")
-                val damOld = if (o.isNull("damId")) null else o.optLong("damId")
                 breedingDao.insertPair(
                     BreedingPairEntity(
                         pairCode = o.optString("pairCode", "PAIR-${i + 1}"),
-                        sireId = sireOld?.let { oldIdToNewId[it] },
                         sireRing = o.optString("sireRing", ""),
-                        damId = damOld?.let { oldIdToNewId[it] },
                         damRing = o.optString("damRing", ""),
                         pairedDateMillis = o.optLong("pairedDateMillis", System.currentTimeMillis()),
-                        firstEggDateMillis = if (o.isNull("firstEggDateMillis")) null else o.optLong("firstEggDateMillis"),
-                        hatchDateMillis = if (o.isNull("hatchDateMillis")) null else o.optLong("hatchDateMillis"),
                         offspringRings = o.optString("offspringRings", ""),
                         status = runCatching { BreedingStatus.valueOf(o.optString("status")) }.getOrDefault(BreedingStatus.ACTIVE),
                         notes = o.optString("notes", "")
@@ -370,10 +592,8 @@ class LoftRepository(
 
             for (i in 0 until healthArr.length()) {
                 val o = healthArr.getJSONObject(i)
-                val oldPid = if (o.isNull("pigeonId")) null else o.optLong("pigeonId")
                 healthDao.insertHealthLog(
                     HealthLogEntity(
-                        pigeonId = oldPid?.let { oldIdToNewId[it] },
                         pigeonRing = o.optString("pigeonRing", "ALL LOFT"),
                         category = runCatching { HealthCategory.valueOf(o.optString("category")) }.getOrDefault(HealthCategory.CHECKUP),
                         title = o.optString("title", "Care Log"),
@@ -384,6 +604,59 @@ class LoftRepository(
                     )
                 )
                 healthCount++
+            }
+
+            for (i in 0 until eventsArr.length()) {
+                val o = eventsArr.getJSONObject(i)
+                calendarDao.insert(
+                    CalendarEventEntity(
+                        title = o.optString("title", "Event"),
+                        dateMillis = o.optLong("dateMillis", System.currentTimeMillis()),
+                        timeLabel = o.optString("timeLabel", "06:00 AM"),
+                        type = runCatching { CalendarEventType.valueOf(o.optString("type")) }.getOrDefault(CalendarEventType.OTHER),
+                        notes = o.optString("notes", ""),
+                        reminderEnabled = o.optBoolean("reminderEnabled", true)
+                    )
+                )
+            }
+
+            for (i in 0 until notesArr.length()) {
+                val o = notesArr.getJSONObject(i)
+                noteDao.insert(
+                    PigeonNoteEntity(
+                        title = o.optString("title", "Note"),
+                        content = o.optString("content", ""),
+                        tags = o.optString("tags", ""),
+                        pigeonRing = o.optString("pigeonRing", ""),
+                        noteType = runCatching { PigeonNoteType.valueOf(o.optString("noteType")) }.getOrDefault(PigeonNoteType.PEDIGREE_OBS),
+                        dateMillis = o.optLong("dateMillis", System.currentTimeMillis())
+                    )
+                )
+            }
+
+            for (i in 0 until teamsArr.length()) {
+                val o = teamsArr.getJSONObject(i)
+                teamDao.insert(
+                    RacingTeamEntity(
+                        name = o.optString("name", "Team"),
+                        routeOrCategory = o.optString("routeOrCategory", "North Route"),
+                        pigeonIdsCsv = o.optString("pigeonIdsCsv", ""),
+                        notes = o.optString("notes", "")
+                    )
+                )
+            }
+
+            for (i in 0 until friendsArr.length()) {
+                val o = friendsArr.getJSONObject(i)
+                friendDao.insert(
+                    FriendEntity(
+                        name = o.optString("name", "Fancier"),
+                        username = o.optString("username", "tmp@fancier"),
+                        loftName = o.optString("loftName", "Loft"),
+                        city = o.optString("city", ""),
+                        status = runCatching { FriendStatus.valueOf(o.optString("status")) }.getOrDefault(FriendStatus.FRIEND)
+                    )
+                )
             }
         }
 

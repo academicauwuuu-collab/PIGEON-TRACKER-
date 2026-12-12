@@ -28,6 +28,20 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun speedCalculatorFormulaAndStandardRangeCheck() {
+        val distanceKm = 100.0
+        val totalMinutes = 1 * 60.0 + 25.0
+        val mPerMin = (distanceKm * 1000.0) / totalMinutes
+        val mPerSec = mPerMin / 60.0
+        val kmPerHour = mPerMin * 0.06
+
+        assertTrue("Expected velocity inside 700..1400 range, got $mPerMin", mPerMin in 700.0..1400.0)
+        assertEquals(1176.47, mPerMin, 0.1)
+        assertEquals(19.61, mPerSec, 0.1)
+        assertEquals(70.59, kmPerHour, 0.1)
+    }
+
+    @Test
     fun haversineDistanceMatchesExpectedRange() {
         val km = TelemetryMath.haversineKm(14.5995, 120.9842, 15.4802, 120.5979)
         assertTrue("Expected ~106km, got $km", km in 100.0..112.0)

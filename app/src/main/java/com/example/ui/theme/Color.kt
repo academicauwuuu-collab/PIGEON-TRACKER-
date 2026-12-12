@@ -2,40 +2,50 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light & Blue Sky Telemetry Palette
-val RoyalBluePrimary = Color(0xFF1565C0)
-val RoyalBlueDark = Color(0xFF0D47A1)
-val SkyBlueContainer = Color(0xFFD6E8FF)
-val OnSkyBlueContainer = Color(0xFF072A54)
+// Soft Green Nature & Calm Loft Palette
+val ForestGreenPrimary = Color(0xFF1E7A4B)
+val DarkForestHeading = Color(0xFF123D28)
+val SoftMintContainer = Color(0xFFD7F2E2)
+val OnSoftMintContainer = Color(0xFF0A331E)
 
-val AzureBlueAccent = Color(0xFF0288D1)
-val AzureBlueLight = Color(0xFF4FC3F7)
-val AzureBlueContainer = Color(0xFFCFEFFF)
-val OnAzureBlueContainer = Color(0xFF023654)
+val SkyLeafSecondary = Color(0xFF2B8A78)
+val SkyBlueAccent = Color(0xFF2C7FB8)
+val SkyBlueContainer = Color(0xFFD9EEF9)
+val OnSkyBlueContainer = Color(0xFF0B3552)
 
-val CyanTealStatus = Color(0xFF00838F)
-val CyanTealContainer = Color(0xFFCFF3F6)
-val OnCyanTealContainer = Color(0xFF00363D)
+val AmberWarningBg = Color(0xFFFFF5CC)
+val AmberWarningBorder = Color(0xFFE7B83C)
+val AmberWarningInk = Color(0xFF6B4B00)
+val OrangeDotAlert = Color(0xFFF57C00)
 
-val AmberAlert = Color(0xFF1E88E5)
-val CrimsonLost = Color(0xFFC62828)
-val CrimsonLostContainer = Color(0xFFFFDAD6)
+val EmeraldSuccess = Color(0xFF1D8348)
+val CrimsonError = Color(0xFFC62828)
+val CrimsonErrorContainer = Color(0xFFFFDAD6)
 
-// Light Surface & Ink
-val SkyMistBg = Color(0xFFF3F7FD)
-val PureIceSurface = Color(0xFFFFFFFF)
-val SoftBlueTintSurface = Color(0xFFE6EFFB)
-val IceBorderOutline = Color(0xFFC4D7EE)
-val IceBorderVariant = Color(0xFFDCE8F7)
-val DeepNavyInk = Color(0xFF0E1F38)
-val SlateBlueInk = Color(0xFF4B6380)
+// Nature Gradient & White Glass Surfaces
+val NatureGradTop = Color(0xFFE8F7ED)
+val NatureGradMid = Color(0xFFEAF5FC)
+val NatureGradBottom = Color(0xFFF2FAF4)
+val WhiteGlassCard = Color(0xEBFFFFFF)
+val SoftSageSurface = Color(0xFFE7F3EB)
+val GlassBorderColor = Color(0xFFC9E2D2)
+val GlassBorderSubtle = Color(0xFFDCEEE2)
+val DeepForestInk = Color(0xFF102A1D)
+val MutedForestInk = Color(0xFF4D6B5B)
 
-// Dark Blue Surface & Ink (optional dark theme)
-val NightBlueBg = Color(0xFF0A1424)
-val NightBlueSurface = Color(0xFF112036)
-val NightBlueElevated = Color(0xFF192D4A)
-val NightBlueOutline = Color(0xFF2B456B)
-val SkyBlueDarkPrimary = Color(0xFF7EC2FF)
-val SkyBlueDarkContainer = Color(0xFF144272)
-val IceWhiteInk = Color(0xFFEEF4FC)
-val MutedBlueInk = Color(0xFF9BB4D1)
+// Optional Dark Nature Surface
+val NightForestBg = Color(0xFF0D1B14)
+val NightForestSurface = Color(0xFF14281E)
+val NightForestElevated = Color(0xFF1C3528)
+val NightForestOutline = Color(0xFF2E523F)
+val MintDarkPrimary = Color(0xFF70D89E)
+val MintDarkContainer = Color(0xFF155232)
+val CreamLeafInk = Color(0xFFEAF5EE)
+val MutedLeafInk = Color(0xFF9AC2AC)
+
+// Legacy aliases kept for compatibility
+val AzureBlueAccent = SkyBlueAccent
+val CyanTealStatus = ForestGreenPrimary
+val RoyalBlueDark = DarkForestHeading
+val AmberAlert = OrangeDotAlert
+val CrimsonLost = CrimsonError

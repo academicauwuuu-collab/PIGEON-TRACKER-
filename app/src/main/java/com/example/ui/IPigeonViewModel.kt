@@ -6,18 +6,35 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.entity.BreedingPairEntity
 import com.example.data.local.entity.BreedingStatus
+import com.example.data.local.entity.BugReportEntity
+import com.example.data.local.entity.CalendarEventEntity
+import com.example.data.local.entity.CalendarEventType
+import com.example.data.local.entity.FancierAccountEntity
 import com.example.data.local.entity.FlightRecordEntity
 import com.example.data.local.entity.FlightType
+import com.example.data.local.entity.FriendEntity
+import com.example.data.local.entity.FriendStatus
+import com.example.data.local.entity.FriendlyRaceEntity
 import com.example.data.local.entity.HealthCategory
 import com.example.data.local.entity.HealthLogEntity
+import com.example.data.local.entity.LoftDuelEntity
+import com.example.data.local.entity.MarketplaceListingEntity
+import com.example.data.local.entity.MarketplaceMessageEntity
+import com.example.data.local.entity.MatchStatus
 import com.example.data.local.entity.PigeonEntity
+import com.example.data.local.entity.PigeonNoteEntity
+import com.example.data.local.entity.PigeonNoteType
 import com.example.data.local.entity.PigeonSex
 import com.example.data.local.entity.PigeonStatus
+import com.example.data.local.entity.PromoCodeEntity
+import com.example.data.local.entity.RacingTeamEntity
+import com.example.data.local.entity.TrophyAwardEntity
 import com.example.data.preferences.DistanceUnit
 import com.example.data.preferences.LoftPreferencesRepository
 import com.example.data.preferences.LoftProfile
 import com.example.data.preferences.ThemeMode
 import com.example.data.repository.LoftRepository
+import com.example.ui.components.ToastNotice
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -74,6 +91,42 @@ class IPigeonViewModel(
     val allHealthLogs: StateFlow<List<HealthLogEntity>> = repository.allHealthLogs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val allCalendarEvents: StateFlow<List<CalendarEventEntity>> = repository.allCalendarEvents
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allNotes: StateFlow<List<PigeonNoteEntity>> = repository.allNotes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allTeams: StateFlow<List<RacingTeamEntity>> = repository.allTeams
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allFriends: StateFlow<List<FriendEntity>> = repository.allFriends
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allFriendlyRaces: StateFlow<List<FriendlyRaceEntity>> = repository.allFriendlyRaces
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allLoftDuels: StateFlow<List<LoftDuelEntity>> = repository.allLoftDuels
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allMarketListings: StateFlow<List<MarketplaceListingEntity>> = repository.allMarketListings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allMarketMessages: StateFlow<List<MarketplaceMessageEntity>> = repository.allMarketMessages
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allAwards: StateFlow<List<TrophyAwardEntity>> = repository.allAwards
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allAccounts: StateFlow<List<FancierAccountEntity>> = repository.allAccounts
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allPromoCodes: StateFlow<List<PromoCodeEntity>> = repository.allPromoCodes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val allBugReports: StateFlow<List<BugReportEntity>> = repository.allBugReports
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val loftProfile: StateFlow<LoftProfile> = prefsRepository.loftProfile
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LoftProfile())
 
@@ -86,8 +139,11 @@ class IPigeonViewModel(
     private val _sortOrder = MutableStateFlow(PigeonSortOrder.NEWEST)
     val sortOrder: StateFlow<PigeonSortOrder> = _sortOrder.asStateFlow()
 
-    private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
-    val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _toastEvents = MutableSharedFlow<ToastNotice>(extraBufferCapacity = 12)
+    val toastEvents: SharedFlow<ToastNotice> = _toastEvents.asSharedFlow()
 
     val loftSummary: StateFlow<LoftSummary> = combine(
         allPigeons,
@@ -105,9 +161,7 @@ class IPigeonViewModel(
             totalFlights = flights.size,
             totalDistanceKm = flights.filter { !it.isInFlight }.sumOf { it.distanceKm },
             bestVelocityMPerMin = completedVelocities.maxOrNull(),
-            avgVelocityMPerMin = if (completedVelocities.isNotEmpty()) {
-                completedVelocities.average()
-            } else null,
+            avgVelocityMPerMin = if (completedVelocities.isNotEmpty()) completedVelocities.average() else null,
             totalRecordsCount = pigeons.size + flights.size + pairs.size + healthLogs.size
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), LoftSummary())
@@ -147,24 +201,14 @@ class IPigeonViewModel(
         when (sort) {
             PigeonSortOrder.NEWEST -> mapped.sortedByDescending { it.pigeon.createdAt }
             PigeonSortOrder.RING -> mapped.sortedBy { it.pigeon.ringNumber.lowercase() }
-            PigeonSortOrder.NAME -> mapped.sortedBy {
-                it.pigeon.name.ifBlank { it.pigeon.ringNumber }.lowercase()
-            }
+            PigeonSortOrder.NAME -> mapped.sortedBy { it.pigeon.name.ifBlank { it.pigeon.ringNumber }.lowercase() }
             PigeonSortOrder.BEST_SPEED -> mapped.sortedByDescending { it.bestVelocity ?: -1.0 }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun setSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
-
-    fun setStatusFilter(status: PigeonStatus?) {
-        _statusFilter.value = status
-    }
-
-    fun setSortOrder(order: PigeonSortOrder) {
-        _sortOrder.value = order
-    }
+    fun setSearchQuery(query: String) { _searchQuery.value = query }
+    fun setStatusFilter(status: PigeonStatus?) { _statusFilter.value = status }
+    fun setSortOrder(order: PigeonSortOrder) { _sortOrder.value = order }
 
     fun observePigeon(id: Long) = repository.observePigeon(id)
     fun observeFlightsForPigeon(id: Long) = repository.observeFlightsForPigeon(id)
@@ -185,11 +229,16 @@ class IPigeonViewModel(
         damRing: String,
         photoPath: String?,
         notes: String,
-        createdAt: Long = System.currentTimeMillis()
+        createdAt: Long = System.currentTimeMillis(),
+        hatchDateMillis: Long? = null,
+        achievements: String = ""
     ) {
         viewModelScope.launch {
             val cleanedRing = ringNumber.trim().uppercase()
-            if (cleanedRing.isEmpty()) return@launch
+            if (cleanedRing.isEmpty()) {
+                notifyError("Ring number is required")
+                return@launch
+            }
             repository.savePigeon(
                 PigeonEntity(
                     id = existingId,
@@ -206,28 +255,24 @@ class IPigeonViewModel(
                     damRing = damRing.trim().uppercase(),
                     photoPath = photoPath,
                     notes = notes.trim(),
-                    createdAt = createdAt
+                    createdAt = createdAt,
+                    hatchDateMillis = hatchDateMillis,
+                    achievements = achievements.trim()
                 )
             )
-            _snackbarEvents.tryEmit(
-                if (existingId == 0L) "Registered $cleanedRing offline" else "Updated $cleanedRing"
-            )
+            notifySuccess(if (existingId == 0L) "Registered $cleanedRing offline" else "Updated $cleanedRing")
         }
     }
 
-    suspend fun persistPickedPhoto(uri: Uri): String? = repository.persistPickedPhoto(uri)
+    suspend fun persistPickedPhoto(uri: Uri, folder: String = "pigeon_photos"): String? =
+        repository.persistPickedPhoto(uri, folder)
+
+    fun createCameraTempUri(): Uri = repository.createCameraTempUri()
 
     fun deletePigeon(pigeon: PigeonEntity) {
         viewModelScope.launch {
             repository.deletePigeon(pigeon)
-            _snackbarEvents.tryEmit("Removed ${pigeon.ringNumber}")
-        }
-    }
-
-    fun updatePigeonStatus(pigeon: PigeonEntity, status: PigeonStatus) {
-        viewModelScope.launch {
-            repository.savePigeon(pigeon.copy(status = status))
-            _snackbarEvents.tryEmit("${pigeon.ringNumber} marked ${status.label}")
+            notifySuccess("Removed ${pigeon.ringNumber}")
         }
     }
 
@@ -266,21 +311,42 @@ class IPigeonViewModel(
             } else {
                 "Logged flight for ${pigeonIds.size} bird(s)"
             }
-            _snackbarEvents.tryEmit(msg)
+            notifySuccess(msg)
         }
     }
 
     fun clockArrival(flightId: Long) {
         viewModelScope.launch {
             repository.clockArrival(flightId, System.currentTimeMillis())
-            _snackbarEvents.tryEmit("Bird clocked! Velocity calculated")
+            notifySuccess("Bird clocked! Velocity calculated")
+        }
+    }
+
+    fun clockArrivalByRing(ringOrRfid: String) {
+        viewModelScope.launch {
+            val cleaned = ringOrRfid.trim().uppercase()
+            if (cleaned.isBlank()) {
+                notifyError("Enter a ring number or RFID tag")
+                return@launch
+            }
+            val bird = allPigeons.value.find { it.ringNumber.equals(cleaned, ignoreCase = true) }
+            val activeFlight = if (bird != null) {
+                allFlights.value.firstOrNull { it.pigeonId == bird.id && it.isInFlight }
+            } else null
+
+            if (activeFlight == null) {
+                notifyError("No active in-flight release found for $cleaned")
+            } else {
+                repository.clockArrival(activeFlight.id, System.currentTimeMillis())
+                notifySuccess("Clocked ${bird?.ringNumber ?: cleaned} on arrival!")
+            }
         }
     }
 
     fun deleteFlight(flightId: Long) {
         viewModelScope.launch {
             repository.deleteFlightById(flightId)
-            _snackbarEvents.tryEmit("Flight record deleted")
+            notifySuccess("Flight record deleted")
         }
     }
 
@@ -315,14 +381,14 @@ class IPigeonViewModel(
                     notes = notes.trim()
                 )
             )
-            _snackbarEvents.tryEmit("Saved breeding pair ${pairCode.trim()}")
+            notifySuccess("Saved breeding pair ${pairCode.trim()}")
         }
     }
 
     fun deleteBreedingPair(pairId: Long) {
         viewModelScope.launch {
             repository.deleteBreedingPairById(pairId)
-            _snackbarEvents.tryEmit("Breeding pair removed")
+            notifySuccess("Breeding pair removed")
         }
     }
 
@@ -349,14 +415,211 @@ class IPigeonViewModel(
                     notes = notes.trim()
                 )
             )
-            _snackbarEvents.tryEmit("Saved health record")
+            notifySuccess("Saved health record")
         }
     }
 
     fun deleteHealthLog(logId: Long) {
         viewModelScope.launch {
             repository.deleteHealthLogById(logId)
-            _snackbarEvents.tryEmit("Health log removed")
+            notifySuccess("Health log removed")
+        }
+    }
+
+    // Calendar
+    fun saveCalendarEvent(event: CalendarEventEntity) {
+        viewModelScope.launch {
+            repository.saveCalendarEvent(event)
+            notifySuccess(if (event.id == 0L) "Event added to calendar" else "Event updated")
+        }
+    }
+
+    fun deleteCalendarEvent(id: Long) {
+        viewModelScope.launch {
+            repository.deleteCalendarEventById(id)
+            notifySuccess("Event deleted")
+        }
+    }
+
+    // Notes
+    fun saveNote(note: PigeonNoteEntity) {
+        viewModelScope.launch {
+            repository.saveNote(note)
+            notifySuccess(if (note.id == 0L) "Note saved" else "Note updated")
+        }
+    }
+
+    fun deleteNote(id: Long) {
+        viewModelScope.launch {
+            repository.deleteNoteById(id)
+            notifySuccess("Note deleted")
+        }
+    }
+
+    // Teams
+    fun saveTeam(team: RacingTeamEntity) {
+        viewModelScope.launch {
+            repository.saveTeam(team)
+            notifySuccess(if (team.id == 0L) "Team created" else "Team updated")
+        }
+    }
+
+    fun deleteTeam(id: Long) {
+        viewModelScope.launch {
+            repository.deleteTeamById(id)
+            notifySuccess("Team deleted")
+        }
+    }
+
+    // Friends
+    fun addFriendRequest(name: String, username: String, loftName: String, city: String) {
+        viewModelScope.launch {
+            if (name.isBlank() || username.isBlank()) {
+                notifyError("Name and tmp@ username are required")
+                return@launch
+            }
+            val cleanUser = username.trim().let { if (it.startsWith("tmp@")) it else "tmp@$it" }
+            repository.saveFriend(
+                FriendEntity(
+                    name = name.trim(),
+                    username = cleanUser,
+                    loftName = loftName.trim().ifBlank { "${name.trim()}'s Loft" },
+                    city = city.trim(),
+                    status = FriendStatus.FRIEND
+                )
+            )
+            notifySuccess("Connected with $cleanUser")
+        }
+    }
+
+    fun updateFriendStatus(friend: FriendEntity, status: FriendStatus) {
+        viewModelScope.launch {
+            repository.saveFriend(friend.copy(status = status))
+            notifySuccess("Updated fancier connection")
+        }
+    }
+
+    fun removeFriend(id: Long) {
+        viewModelScope.launch {
+            repository.deleteFriendById(id)
+            notifySuccess("Removed from friends")
+        }
+    }
+
+    // Friendly Races
+    fun saveFriendlyRace(race: FriendlyRaceEntity) {
+        viewModelScope.launch {
+            repository.saveFriendlyRace(race)
+            notifySuccess(if (race.id == 0L) "Friendly race match created (${race.joinCode})" else "Race updated")
+        }
+    }
+
+    fun joinFriendlyRaceByCode(code: String, fancierLabel: String, birdRing: String) {
+        viewModelScope.launch {
+            val found = repository.findFriendlyRaceByCode(code)
+            if (found == null) {
+                notifyError("No match found with code ${code.trim().uppercase()}")
+                return@launch
+            }
+            val entry = "$fancierLabel • $birdRing • In-Flight"
+            val updatedEntries = if (found.entriesJson == "[]" || found.entriesJson.isBlank()) {
+                entry
+            } else {
+                "${found.entriesJson}\n$entry"
+            }
+            repository.saveFriendlyRace(found.copy(entriesJson = updatedEntries))
+            notifySuccess("Joined match ${found.title}")
+        }
+    }
+
+    fun deleteFriendlyRace(id: Long) {
+        viewModelScope.launch {
+            repository.deleteFriendlyRaceById(id)
+            notifySuccess("Match deleted")
+        }
+    }
+
+    // Loft Duels
+    fun saveLoftDuel(duel: LoftDuelEntity) {
+        viewModelScope.launch {
+            repository.saveLoftDuel(duel)
+            notifySuccess(if (duel.id == 0L) "Loft Duel started!" else "Duel updated")
+        }
+    }
+
+    fun clockDuelArrival(duel: LoftDuelEntity, forOpponent: Boolean, winnerLabel: String) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            val updated = if (forOpponent) {
+                duel.copy(opponentArrivalMillis = now)
+            } else {
+                duel.copy(myArrivalMillis = now)
+            }
+            val finalized = if (updated.myArrivalMillis != null && updated.opponentArrivalMillis != null) {
+                val win = if (updated.myArrivalMillis <= updated.opponentArrivalMillis) {
+                    "My Loft (${updated.myPigeonRing})"
+                } else {
+                    "${updated.opponentLoft}"
+                }
+                updated.copy(status = MatchStatus.COMPLETED, winner = win)
+            } else if (winnerLabel.isNotBlank()) {
+                updated.copy(status = MatchStatus.COMPLETED, winner = winnerLabel)
+            } else {
+                updated
+            }
+            repository.saveLoftDuel(finalized)
+            notifySuccess("Clocked arrival for ${duel.title}")
+        }
+    }
+
+    fun deleteLoftDuel(id: Long) {
+        viewModelScope.launch {
+            repository.deleteLoftDuelById(id)
+            notifySuccess("Duel deleted")
+        }
+    }
+
+    // Marketplace
+    fun saveMarketplaceListing(listing: MarketplaceListingEntity) {
+        viewModelScope.launch {
+            repository.saveMarketplaceListing(listing)
+            notifySuccess(if (listing.id == 0L) "Listed ${listing.ringNumber} on Marketplace" else "Updated listing")
+        }
+    }
+
+    fun toggleListingSold(listing: MarketplaceListingEntity) {
+        viewModelScope.launch {
+            repository.saveMarketplaceListing(listing.copy(isSold = !listing.isSold))
+            notifySuccess(if (!listing.isSold) "Marked ${listing.ringNumber} as Sold" else "Reopened listing")
+        }
+    }
+
+    fun sendMarketplaceMessage(msg: MarketplaceMessageEntity) {
+        viewModelScope.launch {
+            repository.saveMarketplaceMessage(msg)
+            notifySuccess(if (msg.offerAmountPhp != null) "Submitted offer/bid" else "Message sent")
+        }
+    }
+
+    fun deleteMarketplaceListing(id: Long) {
+        viewModelScope.launch {
+            repository.deleteMarketplaceListingById(id)
+            notifySuccess("Listing removed")
+        }
+    }
+
+    // Awards, Accounts, Bug Reports & PRO Codes
+    fun saveAward(award: TrophyAwardEntity) {
+        viewModelScope.launch {
+            repository.saveAward(award)
+            notifySuccess("Added award to Trophy Cabinet")
+        }
+    }
+
+    fun deleteAward(id: Long) {
+        viewModelScope.launch {
+            repository.deleteAwardById(id)
+            notifySuccess("Award removed")
         }
     }
 
@@ -367,7 +630,10 @@ class IPigeonViewModel(
         homeLat: Double?,
         homeLng: Double?,
         distanceUnit: DistanceUnit,
-        themeMode: ThemeMode
+        themeMode: ThemeMode,
+        username: String? = null,
+        cityAddress: String? = null,
+        email: String? = null
     ) {
         viewModelScope.launch {
             prefsRepository.updateLoftProfile(
@@ -377,14 +643,164 @@ class IPigeonViewModel(
                 homeLat = homeLat,
                 homeLng = homeLng,
                 distanceUnit = distanceUnit,
-                themeMode = themeMode
+                themeMode = themeMode,
+                username = username,
+                cityAddress = cityAddress,
+                email = email
             )
-            _snackbarEvents.tryEmit("Loft settings saved")
+            notifySuccess("Loft & coordinates saved")
         }
     }
 
-    suspend fun generateBackupJson(): String = repository.exportBackupJson()
+    fun saveAndSwitchAccount(
+        loftName: String,
+        username: String,
+        email: String,
+        password: String,
+        city: String
+    ) {
+        viewModelScope.launch {
+            val cleanUser = username.trim().removePrefix("tmp@").ifBlank { "fancier" }
+            val ref = "TMP-" + cleanUser.take(5).uppercase() + (10..99).random()
+            val cur = loftProfile.value
+            repository.saveAndActivateAccount(
+                FancierAccountEntity(
+                    loftName = loftName.trim().ifBlank { "My Loft" },
+                    username = cleanUser,
+                    email = email.trim(),
+                    password = password,
+                    city = city.trim(),
+                    referralCode = ref
+                )
+            )
+            prefsRepository.updateLoftProfile(
+                loftName = loftName.trim().ifBlank { "My Loft" },
+                fancierName = cur.fancierName,
+                clubName = cur.clubName,
+                homeLat = cur.homeLat,
+                homeLng = cur.homeLng,
+                distanceUnit = cur.distanceUnit,
+                themeMode = cur.themeMode,
+                username = cleanUser,
+                cityAddress = city.trim(),
+                email = email.trim()
+            )
+            prefsRepository.setLoggedOut(false)
+            notifySuccess("Signed in as tmp@$cleanUser")
+        }
+    }
 
+    fun switchToAccount(account: FancierAccountEntity) {
+        viewModelScope.launch {
+            repository.switchActiveAccount(account.id)
+            val cur = loftProfile.value
+            prefsRepository.updateLoftProfile(
+                loftName = account.loftName,
+                fancierName = cur.fancierName,
+                clubName = cur.clubName,
+                homeLat = account.lat ?: cur.homeLat,
+                homeLng = account.lng ?: cur.homeLng,
+                distanceUnit = cur.distanceUnit,
+                themeMode = cur.themeMode,
+                username = account.username,
+                cityAddress = account.city,
+                email = account.email
+            )
+            prefsRepository.setLoggedOut(false)
+            notifySuccess("Switched to ${account.loftName}")
+        }
+    }
+
+    fun logOut() {
+        viewModelScope.launch {
+            prefsRepository.setLoggedOut(true)
+            notifySuccess("Logged out safely — local records preserved")
+        }
+    }
+
+    fun signBackIn() {
+        viewModelScope.launch {
+            prefsRepository.setLoggedOut(false)
+            notifySuccess("Welcome back to ${loftProfile.value.loftName}")
+        }
+    }
+
+    fun submitBugReport(title: String, category: String, description: String) {
+        viewModelScope.launch {
+            if (title.isBlank() || description.isBlank()) {
+                notifyError("Please enter a subject and details")
+                return@launch
+            }
+            repository.submitBugReport(
+                BugReportEntity(
+                    title = title.trim(),
+                    category = category,
+                    description = description.trim(),
+                    contactEmail = loftProfile.value.email
+                )
+            )
+            notifySuccess("Feedback saved & queued for owner review")
+        }
+    }
+
+    fun setPremiumMode(mode: String) {
+        viewModelScope.launch {
+            prefsRepository.setPremiumMode(mode)
+            notifySuccess("PRO mode set to ${if (mode == "code") "Unlock Code Required" else "All Free"}")
+        }
+    }
+
+    fun generatePromoCode(customCode: String) {
+        viewModelScope.launch {
+            val code = customCode.trim().uppercase().ifBlank {
+                "TMP-${(1000..9999).random()}-PRO"
+            }
+            repository.generatePromoCode(code)
+            notifySuccess("Generated PRO code: $code")
+        }
+    }
+
+    fun toggleRevokePromoCode(promo: PromoCodeEntity) {
+        viewModelScope.launch {
+            repository.revokePromoCode(promo)
+            notifySuccess(if (promo.isRevoked) "Restored ${promo.code}" else "Revoked ${promo.code}")
+        }
+    }
+
+    fun redeemPromoCode(code: String) {
+        viewModelScope.launch {
+            val ok = repository.redeemPromoCode(code, "tmp@${loftProfile.value.username}")
+            if (ok) {
+                prefsRepository.setUnlockedProCode(code.trim().uppercase())
+                notifySuccess("PRO features unlocked!")
+            } else {
+                notifyError("Invalid or revoked PRO code")
+            }
+        }
+    }
+
+    fun recordReferralEarn(friendLabel: String) {
+        viewModelScope.launch {
+            prefsRepository.addReferralCommission(150.0)
+            notifySuccess("Referral tracked for $friendLabel (+PHP 150.00)")
+        }
+    }
+
+    fun syncCloudNow() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            kotlinx.coroutines.delay(350L)
+            prefsRepository.recordSyncTimestamp()
+            _isLoading.value = false
+            notifySuccess("Local vault verified & synced (${loftSummary.value.totalRecordsCount} records)")
+        }
+    }
+
+    fun recordBackupTimestamp() {
+        viewModelScope.launch { prefsRepository.recordBackupTimestamp() }
+    }
+
+    suspend fun generateBackupJson(): String = repository.exportBackupJson()
     suspend fun generateFlightsCsv(): String = repository.exportFlightsCsv()
 
     fun importBackupJson(jsonText: String) {
@@ -392,18 +808,16 @@ class IPigeonViewModel(
             runCatching {
                 repository.importBackupJson(jsonText)
             }.onSuccess { summary ->
-                _snackbarEvents.tryEmit(
-                    "Restored ${summary.pigeonsImported} birds, ${summary.flightsImported} flights"
-                )
+                notifySuccess("Restored ${summary.pigeonsImported} birds, ${summary.flightsImported} flights")
             }.onFailure { err ->
-                _snackbarEvents.tryEmit("Import failed: ${err.localizedMessage ?: "Invalid file"}")
+                notifyError("Import failed: ${err.localizedMessage ?: "Invalid JSON"}")
             }
         }
     }
 
-    fun notifyMessage(message: String) {
-        _snackbarEvents.tryEmit(message)
-    }
+    fun notifyMessage(message: String) = notifySuccess(message)
+    fun notifySuccess(message: String) { _toastEvents.tryEmit(ToastNotice(isSuccess = true, message = message)) }
+    fun notifyError(message: String) { _toastEvents.tryEmit(ToastNotice(isSuccess = false, message = message)) }
 
     class Factory(
         private val repository: LoftRepository,

@@ -16,10 +16,12 @@ enum class PigeonSex(val label: String, val symbol: String) {
 }
 
 enum class PigeonStatus(val label: String) {
-    RACING("Racing"),
+    RACING("Active / Racing"),
     BREEDING("Breeding"),
     YOUNG_BIRD("Young Bird"),
-    LOST("Missing"),
+    SOLD("Sold"),
+    DECEASED("Deceased"),
+    LOST("Lost"),
     RETIRED("Retired")
 }
 
@@ -64,7 +66,9 @@ data class PigeonEntity(
     val damRing: String = "",
     val photoPath: String? = null,
     val notes: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val hatchDateMillis: Long? = null,
+    val achievements: String = ""
 )
 
 @Entity(
@@ -99,9 +103,6 @@ data class FlightRecordEntity(
     val durationMillis: Long?
         get() = arrivalTimeMillis?.let { (it - releaseTimeMillis).coerceAtLeast(1000L) }
 
-    /**
-     * Standard racing pigeon velocity in meters per minute (m/min).
-     */
     val velocityMetersPerMin: Double?
         get() {
             val durMs = durationMillis ?: return null
