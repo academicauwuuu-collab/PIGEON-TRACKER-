@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "iPigeon Data"
+rootProject.name = "Wing Stats"
 
 include(":app")

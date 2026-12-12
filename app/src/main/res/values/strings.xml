@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">iPigeon Data</string>
+    <string name="app_name">Wing Stats</string>
+    <string name="app_founder">Founded by Francis Campomanes</string>
+    <string name="app_description">Wing Stats — Founded by Francis Campomanes. Offline-first racing pigeon loft tracker for rosters, live flight clocking, velocity telemetry, 4-generation pedigrees, loft duels, marketplace, and race reports.</string>
     <string name="nav_home">Home</string>
     <string name="nav_calendar">Calendar</string>
     <string name="nav_notes">Notes</string>

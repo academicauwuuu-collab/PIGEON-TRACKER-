@@ -164,7 +164,7 @@ fun InviteEarnDialog(
                             type = "text/plain"
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                "Join me on iPigeon Data (Track My Pigeon)! Use my referral code ${loftProfile.referralCode} for ${loftProfile.loftName} (tmp@${loftProfile.username})."
+                                "Join me on Wing Stats (Founded by Francis Campomanes)! Use my referral code ${loftProfile.referralCode} for ${loftProfile.loftName} (tmp@${loftProfile.username})."
                             )
                         }
                         context.startActivity(Intent.createChooser(shareIntent, "Share Invite Code"))

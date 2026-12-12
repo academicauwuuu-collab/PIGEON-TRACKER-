@@ -1,4 +1,4 @@
-name: Build iPigeon Data APK
+name: Build Wing Stats APK
 
 on:
   push:
@@ -70,14 +70,15 @@ jobs:
             echo "Error: APK was not generated at $APK_PATH"
             exit 1
           fi
+          cp "$APK_PATH" WingStats-debug.apk
           cp "$APK_PATH" iPigeonData-debug.apk
-          ls -lh iPigeonData-debug.apk
+          ls -lh WingStats-debug.apk
 
       - name: Upload APK workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: iPigeon-Data-APK
-          path: iPigeonData-debug.apk
+          name: Wing-Stats-APK
+          path: WingStats-debug.apk
           if-no-files-found: error
 
       - name: Publish direct APK to GitHub Releases
@@ -88,15 +89,15 @@ jobs:
         run: |
           TAG="latest-apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" iPigeonData-debug.apk --clobber
+            gh release upload "$TAG" WingStats-debug.apk iPigeonData-debug.apk --clobber
           else
-            gh release create "$TAG" iPigeonData-debug.apk \
-              --title "iPigeon Data APK" \
-              --notes "Direct installable Android APK (Android 7.0+)."
+            gh release create "$TAG" WingStats-debug.apk iPigeonData-debug.apk \
+              --title "Wing Stats APK" \
+              --notes "Wing Stats — Founded by Francis Campomanes. Direct installable Android APK (Android 7.0+)."
           fi
           {
-            echo "## iPigeon Data APK Ready"
-            echo "- **Direct APK Download:** https://github.com/${{ github.repository }}/releases/download/${TAG}/iPigeonData-debug.apk"
-            echo "- **File:** \`iPigeonData-debug.apk\` ($(du -h iPigeonData-debug.apk | cut -f1))"
+            echo "## Wing Stats APK Ready"
+            echo "- **Direct APK Download:** https://github.com/${{ github.repository }}/releases/download/${TAG}/WingStats-debug.apk"
+            echo "- **File:** \`WingStats-debug.apk\` ($(du -h WingStats-debug.apk | cut -f1))"
             echo "- **Compatibility:** Android 7.0+ (API 24+)"
           } >> "$GITHUB_STEP_SUMMARY"

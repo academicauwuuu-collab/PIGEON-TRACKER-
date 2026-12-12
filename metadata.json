@@ -1,6 +1,6 @@
 {
-  "name": "iPigeon Data",
-  "description": "Offline-first racing pigeon tracker for loft rosters, flight timing, velocity telemetry, pedigrees, breeding pairs, and health logs.",
+  "name": "Wing Stats",
+  "description": "Offline-first racing pigeon tracker founded by Francis Campomanes, for loft rosters, flight timing, velocity telemetry, pedigrees, loft duels, marketplace, and reports.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

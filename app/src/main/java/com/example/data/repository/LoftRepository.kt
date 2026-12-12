@@ -300,7 +300,8 @@ class LoftRepository(
         val listings = marketDao.getAllListingsOnce()
 
         val root = JSONObject().apply {
-            put("app", "iPigeon Data")
+            put("app", "Wing Stats")
+            put("founder", "Francis Campomanes")
             put("schemaVersion", 2)
             put("exportedAtMillis", System.currentTimeMillis())
 

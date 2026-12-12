@@ -79,7 +79,7 @@ object PdfAndReportHelper {
                 subPaint
             )
             val dateStr = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date())
-            c.drawText("Generated $dateStr • iPigeon Data", margin, 81f, subPaint)
+            c.drawText("Generated $dateStr • Wing Stats (Founder: Francis Campomanes)", margin, 81f, subPaint)
             c.drawLine(margin, 92f, pageWidth - margin, 92f, linePaint)
         }
 
