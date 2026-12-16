@@ -92,6 +92,8 @@ jobs:
             gh release upload "$TAG" WingStats-debug.apk iPigeonData-debug.apk --clobber
           else
             gh release create "$TAG" WingStats-debug.apk iPigeonData-debug.apk \
+              --target "${{ github.sha }}" \
+              --latest \
               --title "Wing Stats APK" \
               --notes "Wing Stats — Founded by Francis Campomanes. Direct installable Android APK (Android 7.0+)."
           fi
